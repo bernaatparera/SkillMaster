@@ -1,0 +1,39 @@
+name: Validate skills
+
+on:
+  push:
+    paths:
+      - "skills/**"
+      - ".github/workflows/validate.yml"
+  pull_request:
+    paths:
+      - "skills/**"
+      - ".github/workflows/validate.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate all skills
+        shell: pwsh
+        run: |
+          $validator = "skills/skill-factory/scripts/validate-skill.ps1"
+          if (-not (Test-Path $validator)) {
+            throw "Validator script not found at $validator"
+          }
+
+          $skillDirs = Get-ChildItem -Path "skills" -Directory
+          if ($skillDirs.Count -eq 0) {
+            throw "No skill directories found under ./skills"
+          }
+
+          foreach ($dir in $skillDirs) {
+            $skillMd = Join-Path $dir.FullName "SKILL.md"
+            if (-not (Test-Path $skillMd)) {
+              throw "Missing SKILL.md in $($dir.FullName)"
+            }
+            & $validator $dir.FullName
+          }
